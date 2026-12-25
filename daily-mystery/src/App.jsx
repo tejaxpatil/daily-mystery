@@ -34,6 +34,8 @@ export default function App() {
   const t = T[lang];
   const [mood, setMood] = useState("🕵️"), [party, setParty] = useState(false), timer = useRef(null);
   const react = (m, hold) => { setMood(m); clearTimeout(timer.current); if (!hold) timer.current = setTimeout(() => setMood("🕵️"), 2600); };
+  const [name, setName] = useState(() => load("dm:name", "")), [nameIn, setNameIn] = useState(() => load("dm:name", ""));
+  const [screen, setScreen] = useState(() => (load("dm:seen", false) ? "game" : "landing"));
   const gkey = (day) => `dm:game:${lang}:${day}`;
 
   useEffect(() => {
@@ -48,6 +50,30 @@ export default function App() {
       {LANGS.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
     </select>
   );
+  if (screen === "landing") {
+    const go = (e) => { e.preventDefault(); const n = nameIn.trim().slice(0, 20); setName(n); save("dm:name", n); save("dm:seen", true); setScreen("game"); };
+    const sNow = pz ? (stats.last >= pz.day - 1 ? stats.streak : 0) : stats.streak;
+    return (
+      <div className="wrap landing">
+        <div className="top"><span className="brand">Daily Mystery</span>{picker}</div>
+        <section className="hero">
+          <div className="hero-mascot" aria-hidden="true">🕵️</div>
+          <h1>{name ? fmt(t.back, { name }) : t.tag}</h1>
+          <p className="sub">{t.sub}</p>
+          <form onSubmit={go} className="namebox">
+            <label htmlFor="nm">{t.nameQ}</label>
+            <input id="nm" value={nameIn} onChange={(e) => setNameIn(e.target.value)} maxLength={20} placeholder={t.namePh} autoComplete="given-name" />
+            <button>{t.start} →</button>
+          </form>
+        </section>
+        <ol className="steps">{[["🔎", t.s1], ["🟩", t.s2], ["🏆", t.s3]].map(([e, s]) => <li key={s}><span>{e}</span>{s}</li>)}</ol>
+        <div className="statrow">
+          <div><b>🔥 {sNow}</b><small>{t.streak}</small></div><div><b>{stats.best}</b><small>{t.best}</small></div><div><b>{stats.won}</b><small>{t.winsLbl}</small></div>
+        </div>
+        {pz && <p className="streak" style={{ textAlign: "center" }}>{t.case} #{pz.num} · {t.next} {clock(pz.resetAt - now)}</p>}
+      </div>
+    );
+  }
   if (!pz) return (
     <div className="wrap"><div className="top"><span className="brand">Daily Mystery</span>{picker}</div>
       <p className="msg" style={{ color: "var(--muted)" }}>{err || t.loading}</p></div>
@@ -85,7 +111,7 @@ export default function App() {
   }
 
   const grid = g.qs.map((x) => STYLE[x.a].sq).join("") + (g.status === "won" ? "🔎" : "");
-  const shareText = `Daily Mystery #${pz.num}\n${g.status === "won" ? fmt(t.shareSolved, { n: used, m: pz.maxQuestions }) : t.shareFail}\n${grid}\n${location.origin}`;
+  const shareText = `${name ? name + " · " : ""}Daily Mystery #${pz.num}\n${g.status === "won" ? fmt(t.shareSolved, { n: used, m: pz.maxQuestions }) : t.shareFail}\n${grid}\n${location.origin}`;
   async function share() {
     if (navigator.share) { navigator.share({ text: shareText }).catch(() => {}); return; }
     try { await navigator.clipboard.writeText(shareText); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* ignore */ }
@@ -94,9 +120,9 @@ export default function App() {
 
   return (
     <div className="wrap">
-      <div className="top"><span className="brand">Daily Mystery</span>{picker}</div>
+      <div className="top"><button className="brand linkish" onClick={() => setScreen("landing")}>Daily Mystery</button>{picker}</div>
       {party && <Confetti />}
-      <p className="streak">{t.streak} {streak} · {t.best} {stats.best}</p>
+      <p className="streak">{name ? fmt(t.hi, { name }) + " · " : ""}{streak > 0 ? "🔥 " : ""}{t.streak} {streak} · {t.best} {stats.best}</p>
 
       <header className="case">
         <div className="mascot" key={over ? g.status : mood} aria-hidden="true">{over ? (g.status === "won" ? "🏆" : "😵") : mood}</div>

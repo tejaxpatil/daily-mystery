@@ -146,3 +146,22 @@ const STARTERS = {
  ]
 };
 for (const k of Object.keys(T)) { T[k].starterT = STARTERS[k][0]; T[k].starters = STARTERS[k][1]; }
+
+// Landing page + name prompt
+const LAND = {
+  en: { tag: "One mystery a day.", sub: "Ask the detective yes/no questions and crack the case in 20.", nameQ: "What should we call you?", namePh: "Your name or nickname",
+    start: "Start today's case", back: "Welcome back, {name}!", hi: "Hi, {name}!", s1: "Ask yes/no questions", s2: "Read the detective's stamps", s3: "Name it and share your grid", winsLbl: "Solved" },
+  hi: { tag: "रोज़ एक रहस्य।", sub: "जासूस से हाँ/नहीं वाले सवाल पूछें और 20 में केस सुलझाएँ।", nameQ: "हम आपको क्या कहकर बुलाएँ?", namePh: "आपका नाम या उपनाम",
+    start: "आज का केस शुरू करें", back: "वापसी पर स्वागत है, {name}!", hi: "नमस्ते, {name}!", s1: "हाँ/नहीं वाले सवाल पूछें", s2: "जासूस के स्टैम्प पढ़ें", s3: "चीज़ पहचानें और ग्रिड शेयर करें", winsLbl: "हल किए" },
+  hn: { tag: "Roz ek rahasya.", sub: "Detective se haan/na wale sawaal poochho aur 20 mein case solve karo.", nameQ: "Hum aapko kya keh ke bulayein?", namePh: "Aapka naam ya nickname",
+    start: "Aaj ka case shuru karo", back: "Wapas aane par swagat hai, {name}!", hi: "Namaste, {name}!", s1: "Haan/na wale sawaal poochho", s2: "Detective ke stamp padho", s3: "Cheez pehchano aur grid share karo", winsLbl: "Solve hue" },
+  te: { tag: "రోజుకో రహస్యం.", sub: "డిటెక్టివ్‌ని అవును/కాదు ప్రశ్నలు అడిగి 20లో కేసును ఛేదించండి.", nameQ: "మిమ్మల్ని ఏమని పిలవాలి?", namePh: "మీ పేరు లేదా ముద్దుపేరు",
+    start: "ఈరోజు కేసు మొదలుపెట్టండి", back: "మళ్లీ స్వాగతం, {name}!", hi: "హాయ్, {name}!", s1: "అవును/కాదు ప్రశ్నలు అడగండి", s2: "డిటెక్టివ్ స్టాంపులు చదవండి", s3: "కనుక్కుని గ్రిడ్ షేర్ చేయండి", winsLbl: "పరిష్కరించినవి" },
+  kn: { tag: "ದಿನಕ್ಕೊಂದು ರಹಸ್ಯ.", sub: "ಡಿಟೆಕ್ಟಿವ್‌ಗೆ ಹೌದು/ಇಲ್ಲ ಪ್ರಶ್ನೆ ಕೇಳಿ 20ರಲ್ಲಿ ಕೇಸ್ ಬಿಡಿಸಿ.", nameQ: "ನಿಮ್ಮನ್ನು ಏನೆಂದು ಕರೆಯಬೇಕು?", namePh: "ನಿಮ್ಮ ಹೆಸರು ಅಥವಾ ಅಡ್ಡಹೆಸರು",
+    start: "ಇಂದಿನ ಕೇಸ್ ಶುರುಮಾಡಿ", back: "ಮತ್ತೆ ಸ್ವಾಗತ, {name}!", hi: "ಹಾಯ್, {name}!", s1: "ಹೌದು/ಇಲ್ಲ ಪ್ರಶ್ನೆ ಕೇಳಿ", s2: "ಡಿಟೆಕ್ಟಿವ್ ಸ್ಟ್ಯಾಂಪ್ ಓದಿ", s3: "ಕಂಡುಹಿಡಿದು ಗ್ರಿಡ್ ಹಂಚಿಕೊಳ್ಳಿ", winsLbl: "ಬಗೆಹರಿಸಿದ್ದು" },
+  ta: { tag: "தினமும் ஒரு மர்மம்.", sub: "துப்பறிவாளரிடம் ஆம்/இல்லை கேள்விகள் கேட்டு 20-க்குள் வழக்கைத் தீர்க்கவும்.", nameQ: "உங்களை என்னவென்று அழைக்கலாம்?", namePh: "உங்கள் பெயர் அல்லது செல்லப்பெயர்",
+    start: "இன்றைய வழக்கைத் தொடங்குங்கள்", back: "மீண்டும் வரவேற்கிறோம், {name}!", hi: "வணக்கம், {name}!", s1: "ஆம்/இல்லை கேள்விகள் கேளுங்கள்", s2: "துப்பறிவாளரின் முத்திரைகளைப் படியுங்கள்", s3: "கண்டுபிடித்து கிரிட்டைப் பகிருங்கள்", winsLbl: "தீர்த்தவை" },
+  mr: { tag: "रोज एक रहस्य.", sub: "डिटेक्टिव्हला होय/नाही प्रश्न विचारा आणि २० मध्ये केस सोडवा.", nameQ: "आम्ही तुम्हाला काय म्हणून हाक मारू?", namePh: "तुमचं नाव किंवा टोपणनाव",
+    start: "आजचा केस सुरू करा", back: "पुन्हा स्वागत, {name}!", hi: "नमस्कार, {name}!", s1: "होय/नाही प्रश्न विचारा", s2: "डिटेक्टिव्हचे स्टॅम्प वाचा", s3: "ओळखा आणि ग्रिड शेअर करा", winsLbl: "सोडवलेले" },
+};
+for (const k of Object.keys(T)) Object.assign(T[k], LAND[k]);
