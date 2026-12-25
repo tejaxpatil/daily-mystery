@@ -165,3 +165,15 @@ const LAND = {
     start: "आजचा केस सुरू करा", back: "पुन्हा स्वागत, {name}!", hi: "नमस्कार, {name}!", s1: "होय/नाही प्रश्न विचारा", s2: "डिटेक्टिव्हचे स्टॅम्प वाचा", s3: "ओळखा आणि ग्रिड शेअर करा", winsLbl: "सोडवलेले" },
 };
 for (const k of Object.keys(T)) Object.assign(T[k], LAND[k]);
+
+// Rate-limit messages (shown when the server limits questions)
+const ERR = {
+  en: ["Today's question limit is reached. A new case opens at midnight India time.", "Lots of people are playing right now, so the detective needs a break. Try again in a little while."],
+  hi: ["आज के सवालों की सीमा पूरी हो गई। नया केस भारतीय समय के हिसाब से आधी रात को खुलेगा।", "अभी बहुत लोग खेल रहे हैं, इसलिए जासूस को थोड़ा आराम चाहिए। थोड़ी देर बाद फिर कोशिश करें।"],
+  hn: ["Aaj ke sawaalon ki limit poori ho gayi. Naya case Indian time ke hisaab se raat 12 baje khulega.", "Abhi bahut log khel rahe hain, isliye detective ko thoda aaraam chahiye. Thodi der baad phir try karo."],
+  te: ["ఈరోజు ప్రశ్నల పరిమితి పూర్తయింది. కొత్త కేసు భారత కాలమానం ప్రకారం అర్ధరాత్రి తెరుచుకుంటుంది.", "ఇప్పుడు చాలామంది ఆడుతున్నారు, డిటెక్టివ్‌కి కొంచెం విశ్రాంతి కావాలి. కాసేపటి తర్వాత మళ్లీ ప్రయత్నించండి."],
+  kn: ["ಇಂದಿನ ಪ್ರಶ್ನೆಗಳ ಮಿತಿ ಮುಗಿದಿದೆ. ಹೊಸ ಕೇಸ್ ಭಾರತೀಯ ಕಾಲಮಾನದ ಮಧ್ಯರಾತ್ರಿ ತೆರೆಯುತ್ತದೆ.", "ಈಗ ತುಂಬಾ ಜನ ಆಡುತ್ತಿದ್ದಾರೆ, ಡಿಟೆಕ್ಟಿವ್‌ಗೆ ಸ್ವಲ್ಪ ವಿಶ್ರಾಂತಿ ಬೇಕು. ಸ್ವಲ್ಪ ಹೊತ್ತಿನ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."],
+  ta: ["இன்றைய கேள்வி வரம்பு முடிந்துவிட்டது. புதிய வழக்கு இந்திய நேரப்படி நள்ளிரவில் திறக்கும்.", "இப்போது நிறைய பேர் விளையாடுகிறார்கள், துப்பறிவாளருக்கு சிறிது ஓய்வு தேவை. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்."],
+  mr: ["आजची प्रश्नांची मर्यादा संपली. नवा केस भारतीय वेळेनुसार मध्यरात्री उघडेल.", "सध्या खूप लोक खेळत आहेत, त्यामुळे डिटेक्टिव्हला थोडी विश्रांती हवी. थोड्या वेळाने पुन्हा प्रयत्न करा."],
+};
+for (const k of Object.keys(T)) { T[k].errLimit = ERR[k][0]; T[k].errBusy = ERR[k][1]; }

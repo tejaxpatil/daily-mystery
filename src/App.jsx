@@ -16,11 +16,17 @@ const EMPTY = { qs: [], wrong: [], status: "playing", answer: null };
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
 
+const pid = () => {
+  let p = load("dm:pid", "");
+  if (!p) { p = (globalThis.crypto?.randomUUID?.() || String(Math.random()).slice(2) + Date.now()); save("dm:pid", p); }
+  return p;
+};
+const CODE_KEY = { limit: "errLimit", busy: "errBusy" };
 async function api(path, body) {
-  const r = await fetch(path, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json" },
+  const r = await fetch(path, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", "x-player": pid() },
     body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || "Something went wrong. Try again.");
+  if (!r.ok) throw Object.assign(new Error(j.error || "Something went wrong. Try again."), { code: j.code });
   return j;
 }
 const clock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)), p = (n) => String(n).padStart(2, "0");
@@ -106,7 +112,7 @@ export default function App() {
         else { update({ ...g, wrong: [...g.wrong, x] }); setErr(fmt(t.wrong, { t: x, n: pz.maxGuesses - wrongNext })); react("🙈"); }
         setText("");
       }
-    } catch (e2) { setErr(e2.message); react("🕵️"); }
+    } catch (e2) { setErr(CODE_KEY[e2.code] ? t[CODE_KEY[e2.code]] : e2.message); react("🕵️"); }
     setBusy(false);
   }
 

@@ -20,6 +20,21 @@ English, Hindi, Hinglish, Telugu, Kannada, Tamil and Marathi. Players can switch
 - Each non-English language's daily pool is the set of puzzles translated for it (currently 12 per language, so the cycle repeats every 12 days). **Adding a translation entry for a puzzle automatically adds it to that language's pool.**
 - Translations should be reviewed by native speakers before you promote the game. Wrong or awkward hints hurt the experience.
 
+## Abuse protection (free-tier safe)
+The Groq free tier is shared by every player, so the server enforces limits (see `api/_limits.js`):
+| Limit | Default | Env variable |
+|---|---|---|
+| Questions per browser per day | 20 | `PLAYER_DAILY_CAP` |
+| Questions per network (hashed IP) per day | 120 | `IP_DAILY_CAP` |
+| Guesses per network per day | 60 | `IP_GUESS_CAP` |
+| Real Groq calls per day, everyone | 900 | `GLOBAL_DAILY_CAP` |
+| Real Groq calls per minute, everyone | 25 | `RPM_CAP` |
+
+- Counters live in Redis (Upstash through the Vercel Marketplace; reads `KV_REST_API_URL` / `KV_REST_API_TOKEN`). Without Redis, or if it fails, limits fall back to per-instance memory so the game never goes down.
+- Identical questions are answered from a shared cache and cost no Groq quota. Questions the AI could not understand, and failed calls, are refunded.
+- Raw IP addresses are never stored, only a salted hash. Set `IP_SALT` to your own random string.
+- Set the daily and per-minute caps to match your current Groq free-tier limits.
+
 ## Run locally
 ```bash
 npm install
