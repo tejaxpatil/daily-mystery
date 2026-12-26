@@ -1,32 +1,31 @@
-import { dayNow, puzzleFor, norm, askLLM, cleanLang } from "./_util.js";
-import { caps, identity, bumpMany, cacheGet, cacheSet } from "./_limits.js";
+import { dayNow, validDay, puzzleFor, norm, askLLM, cleanLang } from "./_util.js";
+import { caps, identity, bumpMany, cacheGet, cacheSet, track } from "./_limits.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Use POST." });
   const { day, question } = req.body || {};
   const lang = cleanLang(req.body?.lang);
   const q = String(question || "").trim().slice(0, 160);
-  if (day !== dayNow()) return res.status(409).json({ error: "A new puzzle is live. Refresh the page." });
+  if (!validDay(day)) return res.status(409).json({ error: "That case isn't available. Refresh the page." });
   if (q.length < 3) return res.status(400).json({ error: "Type a full yes/no question." });
 
-  const C = caps(), { ip, pid } = identity(req);
-  const pKey = `p:${day}:${pid}`, iKey = `i:${day}:${ip}`;
+  // Network and global budgets are keyed by TODAY (not the case's day), so replaying old cases can't dodge them.
+  const today = dayNow(), C = caps(), { ip, pid } = identity(req);
+  const pKey = `p:${day}:${pid}`, iKey = `i:${today}:${ip}`;
   const refundUser = () => bumpMany([[pKey, -1], [iKey, -1]]);
 
-  // 1) Per-player and per-network daily limits. Refused or failed attempts are refunded so they never block others.
   const [pn, inn] = await bumpMany([[pKey, 1], [iKey, 1]]);
   if (pn > C.player || inn > C.ip) {
     await refundUser();
     return res.status(429).json({ code: "limit", error: "Today's question limit is reached. A new case opens at midnight India time." });
   }
 
-  // 2) Shared cache: repeated questions (like the starter chips) cost no Groq quota.
+  const arch = day === today ? "" : "a_";
   const ckey = `${lang}|${day}|${norm(q)}`;
   const hit = await cacheGet(ckey);
-  if (hit) return res.json({ answer: hit });
+  if (hit) { await track(today, pid, lang, [arch + "asked"]); return res.json({ answer: hit }); }
 
-  // 3) Global budget for real Groq calls (per minute and per day).
-  const mKey = `m:${Math.floor(Date.now() / 60000)}`, gKey = `g:${day}`;
+  const mKey = `m:${Math.floor(Date.now() / 60000)}`, gKey = `g:${today}`;
   const [mn, gn] = await bumpMany([[mKey, 1, 120], [gKey, 1]]);
   const refundGlobal = () => bumpMany([[mKey, -1, 120], [gKey, -1]]);
   if (mn > C.rpm || gn > C.global) {
@@ -36,8 +35,8 @@ export default async function handler(req, res) {
 
   try {
     const answer = await askLLM(puzzleFor(day, lang), q);
-    if (answer === "UNCLEAR") await refundUser(); // the player isn't charged for a question we couldn't answer
-    else await cacheSet(ckey, answer);
+    if (answer === "UNCLEAR") await refundUser();
+    else { await cacheSet(ckey, answer); await track(today, pid, lang, [arch + "asked"]); }
     res.json({ answer });
   } catch (e) {
     console.error("ask failed:", e.message);

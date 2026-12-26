@@ -90,3 +90,16 @@ button.chip:active{transform:scale(.96)}
 button.linkish{background:none;border:0;padding:0;box-shadow:none;cursor:pointer;text-align:left}
 @media (prefers-reduced-motion:no-preference){.hero-mascot{animation:bob 2.4s ease-in-out infinite;display:inline-block}
  @keyframes bob{50%{transform:translateY(-8px) rotate(-6deg)}}}
+
+/* ---- v3: tools, hint, archive, voice ---- */
+.tools{display:flex;gap:.5rem;align-items:center}
+button.icon{padding:.3rem .55rem;font-size:1.1rem;background:var(--card);color:var(--ink);border:1.5px solid var(--line);box-shadow:none;border-radius:8px}
+.stamp.h{color:var(--blue)}.meter i.h{background:var(--blue)}
+.hintrow{margin:.1rem 0 .5rem}
+button.alt.small{padding:.45rem .8rem;font-size:.9rem}
+button.mic{padding:.8rem .85rem;background:var(--card);color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
+button.mic.on{background:var(--r);color:#fff;border-color:var(--r)}
+.archive{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;background:#FFF4D6;border:1.5px solid #E3BE5E;border-radius:12px;padding:.6rem .8rem;margin:.6rem 0;font-size:.92rem}
+details.past .chips{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.6rem}
+.row.two{gap:.6rem}
+@media (prefers-reduced-motion:no-preference){button.mic.on{animation:rec 1s ease-in-out infinite}@keyframes rec{50%{opacity:.6}}}

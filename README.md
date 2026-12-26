@@ -12,6 +12,18 @@ name the answer in as few as you can, and share a spoiler-free result grid. Free
 - **Daily loop:** shared daily puzzle (resets at midnight IST), streaks, shareable emoji result.
 - **API key stays server-side** as a Vercel environment variable.
 
+## Features
+- Daily case, 20 questions, 3 guesses, streaks, name personalisation, 7 languages (English, Hindi, Hinglish, Telugu, Kannada, Tamil, Marathi).
+- **Hint:** costs one question; reveals the letter count and first letter of the answer in the player's language (no extra translation data needed).
+- **Past cases:** replay any of the last 7 cases in practice mode (never changes your streak). The server only serves today or earlier, so tomorrow's answer can't be requested.
+- **Share as image:** draws a PNG result card on a canvas and opens the phone share sheet (downloads it on desktop).
+- **Installable app (PWA):** manifest + icons + a network-first service worker, so players always get the newest deploy. API calls are never cached.
+- **Sound effects** (synthesised in the browser, with a mute switch), **voice input** (browser speech recognition: en-IN, hi-IN, te-IN, kn-IN, ta-IN, mr-IN) and haptics on phones.
+
+## Private stats dashboard
+Set `STATS_KEY` (any long random string) in Vercel, redeploy, then open `https://YOUR-SITE/api/stats?key=YOUR_STATS_KEY`.
+Anonymous aggregates only: players per day (HyperLogLog), questions, wins and losses, hints, practice-case plays, languages, and **next-day return rate**. Needs Redis; the endpoint returns 404 until `STATS_KEY` exists. No IPs or player ids are exposed.
+
 ## Languages
 English, Hindi, Hinglish, Telugu, Kannada, Tamil and Marathi. Players can switch language at the top of the page.
 - UI text lives in `src/i18n.js`; puzzle translations (name, hint, accepted spellings) live in `I18N` at the bottom of `api/_puzzles.js`.

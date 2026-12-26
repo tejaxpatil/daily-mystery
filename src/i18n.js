@@ -177,3 +177,19 @@ const ERR = {
   mr: ["आजची प्रश्नांची मर्यादा संपली. नवा केस भारतीय वेळेनुसार मध्यरात्री उघडेल.", "सध्या खूप लोक खेळत आहेत, त्यामुळे डिटेक्टिव्हला थोडी विश्रांती हवी. थोड्या वेळाने पुन्हा प्रयत्न करा."],
 };
 for (const k of Object.keys(T)) { T[k].errLimit = ERR[k][0]; T[k].errBusy = ERR[k][1]; }
+
+// Hint, past cases, share image, voice, sound, install
+const NEW = {
+  en: ["💡 Hint (uses 1 question)", "{n} letters · starts with {c}", "Hint", "Past cases", "Practice case: it won't affect your streak.", "Back to today's case", "Share as image", "Speak", "Sound", "Install app"],
+  hi: ["💡 संकेत (1 सवाल लगेगा)", "{n} अक्षर · शुरुआत: {c}", "संकेत", "पिछले केस", "अभ्यास केस: इससे आपकी स्ट्रीक पर असर नहीं पड़ेगा।", "आज के केस पर वापस जाएँ", "इमेज के रूप में शेयर करें", "बोलकर पूछें", "आवाज़", "ऐप इंस्टॉल करें"],
+  hn: ["💡 Hint (1 sawaal lagega)", "{n} akshar · shuruaat: {c}", "Hint", "Pichhle case", "Practice case: isse aapki streak par asar nahi padega.", "Aaj ke case par wapas jao", "Image ke roop mein share karo", "Bol kar poochho", "Awaaz", "App install karo"],
+  te: ["💡 సూచన (1 ప్రశ్న ఖర్చవుతుంది)", "{n} అక్షరాలు · మొదటి అక్షరం: {c}", "సూచన", "గత కేసులు", "ప్రాక్టీస్ కేసు: ఇది మీ స్ట్రీక్‌ను ప్రభావితం చేయదు.", "ఈరోజు కేసుకు తిరిగి వెళ్లండి", "ఇమేజ్‌గా షేర్ చేయండి", "మాట్లాడండి", "శబ్దం", "యాప్ ఇన్‌స్టాల్ చేయండి"],
+  kn: ["💡 ಸುಳಿವು (1 ಪ್ರಶ್ನೆ ಖರ್ಚಾಗುತ್ತದೆ)", "{n} ಅಕ್ಷರಗಳು · ಮೊದಲ ಅಕ್ಷರ: {c}", "ಸುಳಿವು", "ಹಿಂದಿನ ಕೇಸ್‌ಗಳು", "ಅಭ್ಯಾಸ ಕೇಸ್: ಇದು ನಿಮ್ಮ ಸ್ಟ್ರೀಕ್ ಮೇಲೆ ಪರಿಣಾಮ ಬೀರುವುದಿಲ್ಲ.", "ಇಂದಿನ ಕೇಸ್‌ಗೆ ಹಿಂತಿರುಗಿ", "ಚಿತ್ರವಾಗಿ ಹಂಚಿಕೊಳ್ಳಿ", "ಮಾತನಾಡಿ", "ಶಬ್ದ", "ಆ್ಯಪ್ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ"],
+  ta: ["💡 குறிப்பு (1 கேள்வி செலவாகும்)", "{n} எழுத்துகள் · முதல் எழுத்து: {c}", "குறிப்பு", "முந்தைய வழக்குகள்", "பயிற்சி வழக்கு: இது உங்கள் தொடரைப் பாதிக்காது.", "இன்றைய வழக்குக்குத் திரும்பு", "படமாகப் பகிரவும்", "பேசுங்கள்", "ஒலி", "செயலியை நிறுவவும்"],
+  mr: ["💡 सूचना (१ प्रश्न खर्च होईल)", "{n} अक्षरे · पहिलं अक्षर: {c}", "सूचना", "मागील केस", "सराव केस: याचा तुमच्या स्ट्रीकवर परिणाम होणार नाही.", "आजच्या केसकडे परत जा", "इमेज म्हणून शेअर करा", "बोला", "आवाज", "ॲप इन्स्टॉल करा"],
+};
+for (const k of Object.keys(T)) {
+  const [hintBtn, hintTxt, hint, pastT, archiveNote, toToday, shareImg, voice, snd, install] = NEW[k];
+  Object.assign(T[k], { hintBtn, hintTxt, pastT, archiveNote, toToday, shareImg, voice, snd, install });
+  T[k].st = { ...T[k].st, HINT: hint };
+}

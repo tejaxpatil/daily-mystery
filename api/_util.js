@@ -1,9 +1,12 @@
-import { PUZZLES, I18N } from "./_puzzles.js";
+import { PUZZLES, I18N, LAUNCH } from "./_puzzles.js";
 const IST = 19800000, DAY = 86400000; // puzzles roll over at midnight India time
 export const DAY_MS = DAY, IST_MS = IST;
 export const LANGS = ["en", "hi", "hn", "te", "kn", "ta", "mr"];
 export const cleanLang = (l) => (LANGS.includes(l) ? l : "en");
 export const dayNow = () => Math.floor((Date.now() + IST) / DAY);
+export const launchDay = () => Math.min(LAUNCH, dayNow());
+/** Today or any earlier case since launch (the "past cases" archive). Never the future, so tomorrow's answer can't leak. */
+export const validDay = (d) => Number.isInteger(d) && d >= launchDay() && d <= dayNow();
 
 // A language's daily pool = puzzles that have a translation for it (English uses all of them).
 const pool = (lang) => {
@@ -60,4 +63,13 @@ export async function askLLM(p, question) {
   const j = await r.json();
   const m = (j.choices?.[0]?.message?.content || "").toUpperCase().match(/\b(YES|NO|SOMETIMES|IRRELEVANT)\b/);
   return m ? m[1] : "UNCLEAR";
+}
+
+/** Language-aware hint that needs no extra translation: letter count and first letter of the localized answer. */
+export function hintFor(p, lang) {
+  const name = local(p, lang).name;
+  const parts = typeof Intl.Segmenter === "function"
+    ? [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(name)].map((s) => s.segment) : [...name];
+  const letters = parts.filter((g) => g.trim());
+  return { n: letters.length, c: letters[0] };
 }

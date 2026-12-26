@@ -19,7 +19,7 @@ const conf = () => ({
 });
 export const persistent = () => { const c = conf(); return Boolean(c.url && c.token); };
 
-async function redis(cmds) {
+export async function redis(cmds) {
   const { url, token } = conf();
   const r = await fetch(url.replace(/\/$/, "") + "/pipeline", {
     method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(cmds),
@@ -72,4 +72,13 @@ export function identity(req) {
   const ip = hash(String(h["x-forwarded-for"] || "").split(",")[0].trim() || h["x-real-ip"] || req.socket?.remoteAddress || "unknown");
   const raw = String(h["x-player"] || "");
   return { ip, pid: /^[\w-]{8,64}$/.test(raw) ? raw : "anon-" + ip };
+}
+
+/** Anonymous usage stats (no personal data): counters per day plus a HyperLogLog of distinct player ids. Needs Redis. */
+export async function track(day, pid, lang, events) {
+  if (!persistent()) return;
+  const TTL = 3456000; // keep 40 days
+  const cmds = [["PFADD", `s:${day}:players`, pid], ["EXPIRE", `s:${day}:players`, TTL], ["INCR", `s:${day}:lang:${lang}`], ["EXPIRE", `s:${day}:lang:${lang}`, TTL]];
+  for (const e of events) cmds.push(["INCR", `s:${day}:${e}`], ["EXPIRE", `s:${day}:${e}`, TTL]);
+  try { await redis(cmds); } catch (e) { console.error("track failed:", e.message); }
 }
