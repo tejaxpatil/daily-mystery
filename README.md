@@ -1,3 +1,4 @@
+https://daily-mystery-indol.vercel.app/
 # 🔎 Daily Mystery
 
 A daily 20-questions game: one hidden thing per day, the same for everyone. Ask an AI detective yes/no questions,
