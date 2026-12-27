@@ -103,3 +103,8 @@ button.mic.on{background:var(--r);color:#fff;border-color:var(--r)}
 details.past .chips{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.6rem}
 .row.two{gap:.6rem}
 @media (prefers-reduced-motion:no-preference){button.mic.on{animation:rec 1s ease-in-out infinite}@keyframes rec{50%{opacity:.6}}}
+
+/* ---- practice round ---- */
+.tutdots{display:flex;gap:.4rem;margin:.6rem 0 .2rem}
+.tutdots i{flex:1;height:7px;border-radius:4px;background:var(--line)}.tutdots i.on{background:var(--blue)}
+p.replay{margin:1rem 0 0}

@@ -4,7 +4,7 @@ import { dayNow, LANGS, DAY_MS } from "./_util.js";
 import { persistent, redis } from "./_limits.js";
 
 const same = (a, b) => timingSafeEqual(createHash("sha256").update(String(a)).digest(), createHash("sha256").update(String(b)).digest());
-const EV = ["asked", "won", "lost", "hints", "a_asked", "a_won", "a_lost"];
+const EV = ["asked", "won", "lost", "hints", "a_asked", "a_won", "a_lost", "tutorial_start", "tutorial_done"];
 
 // Private dashboard: /api/stats?key=YOUR_STATS_KEY (set STATS_KEY in Vercel). Anonymous aggregate counters only.
 export default async function handler(req, res) {
@@ -24,6 +24,7 @@ export default async function handler(req, res) {
     const o = out.slice(i * per, (i + 1) * per), r = { date: new Date(d * DAY_MS).toISOString().slice(0, 10), players: n(o[0]) };
     EV.forEach((e, j) => { r[e] = n(o[1 + j]); });
     r.winRate = r.won + r.lost ? Math.round((100 * r.won) / (r.won + r.lost)) : null;
+    r.tutorialCompletePct = r.tutorial_start ? Math.round((100 * r.tutorial_done) / r.tutorial_start) : null;
     r.languages = Object.fromEntries(LANGS.map((l, j) => [l, n(o[1 + EV.length + j])]).filter(([, v]) => v));
     return r;
   });

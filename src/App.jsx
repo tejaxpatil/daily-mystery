@@ -2,20 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { T, LANGS, fmt } from "./i18n.js";
 import { sfx, isMuted, setMuted } from "./sound.js";
 import { shareImage } from "./shareCard.js";
+import Tutorial from "./Tutorial.jsx";
+import Confetti from "./Confetti.jsx";
 
 const STYLE = {
   YES: { cls: "g", sq: "🟩", emo: "✅", mood: "😄" }, NO: { cls: "r", sq: "🟥", emo: "❌", mood: "😅" },
   SOMETIMES: { cls: "y", sq: "🟨", emo: "🤔", mood: "🧐" }, IRRELEVANT: { cls: "x", sq: "⬜", emo: "💨", mood: "😶" },
   HINT: { cls: "h", sq: "💡", emo: "💡", mood: "🧐" },
 };
-const COLORS = ["#1E7B4F", "#C23B32", "#B9770E", "#2B4C7E", "#7C3AED", "#DB2777"];
 const VOICE = { en: "en-IN", hi: "hi-IN", hn: "hi-IN", te: "te-IN", kn: "kn-IN", ta: "ta-IN", mr: "mr-IN" };
-const Confetti = () => (
-  <div className="confetti" aria-hidden="true">
-    {Array.from({ length: 48 }, (_, i) => <span key={i} style={{ left: `${(i * 37) % 100}%`, background: COLORS[i % 6],
-      animationDelay: `${(i % 12) * 0.08}s`, animationDuration: `${2.2 + (i % 5) * 0.35}s` }} />)}
-  </div>
-);
 const EMPTY = { qs: [], wrong: [], status: "playing", answer: null };
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
@@ -44,7 +39,8 @@ export default function App() {
   const [mood, setMood] = useState("🕵️"), [party, setParty] = useState(false), timer = useRef(null);
   const react = (m, hold) => { setMood(m); clearTimeout(timer.current); if (!hold) timer.current = setTimeout(() => setMood("🕵️"), 2600); };
   const [name, setName] = useState(() => load("dm:name", "")), [nameIn, setNameIn] = useState(() => load("dm:name", ""));
-  const [screen, setScreen] = useState(() => (load("dm:seen", false) ? "game" : "landing"));
+  const [screen, setScreen] = useState(() => (!load("dm:seen", false) ? "landing" : load("dm:tut", false) ? "game" : "tutorial"));
+  const [tutDone, setTutDone] = useState(() => load("dm:tut", false));
   const [viewDay, setViewDay] = useState(null), [muted, setMute] = useState(isMuted()), [listening, setListening] = useState(false), [installEv, setInstallEv] = useState(null);
   const gkey = (day) => `dm:game:${lang}:${day}`;
 
@@ -72,8 +68,13 @@ export default function App() {
   );
   const install = () => { installEv.prompt(); setInstallEv(null); };
 
+  if (screen === "tutorial") return (
+    <Tutorial t={t} lang={lang} picker={picker} soundBtn={soundBtn}
+      onStart={() => { if (!tutDone) api("/api/event", { name: "tutorial_start", lang }).catch(() => {}); }}
+      onDone={() => { if (!tutDone) api("/api/event", { name: "tutorial_done", lang }).catch(() => {}); save("dm:tut", true); setTutDone(true); setScreen("game"); }} />
+  );
   if (screen === "landing") {
-    const go = (e) => { e.preventDefault(); const n = nameIn.trim().slice(0, 20); setName(n); save("dm:name", n); save("dm:seen", true); setScreen("game"); };
+    const go = (e) => { e.preventDefault(); const n = nameIn.trim().slice(0, 20); setName(n); save("dm:name", n); save("dm:seen", true); setScreen(tutDone ? "game" : "tutorial"); };
     const sNow = pz ? (stats.last >= pz.day - 1 ? stats.streak : 0) : stats.streak;
     return (
       <div className="wrap landing">
@@ -237,7 +238,7 @@ export default function App() {
         <details className="past"><summary>{t.pastT}</summary>
           <div className="chips">{past.map((d) => <button type="button" className="chip" key={d} onClick={() => setViewDay(d)}>#{d - pz.launch + 1}</button>)}</div></details>
       )}
-      <details><summary>{t.howT}</summary><p>{t.how}</p></details>
+      <p className="replay"><button type="button" className="alt small" onClick={() => setScreen("tutorial")}>▶ {t.howT}</button></p>
     </div>
   );
 }
