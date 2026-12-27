@@ -248,3 +248,10 @@ const MORE = {
   },
 };
 for (const l of Object.keys(MORE)) Object.assign(I18N[l], MORE[l]);
+
+// Cases are played in this order (easy to harder). Every player starts at case 1 and moves at their own pace.
+const ORDER = ["Banana", "Elephant", "Pizza", "Mango", "Moon", "Train", "Tiger", "Clock", "Mirror", "Candle", "Backpack", "Bicycle", "Umbrella",
+  "Pencil", "Toothbrush", "Scissors", "Piano", "Guitar", "Camel", "Ice cream", "Samosa", "Chai", "Mobile phone", "Kite", "Rainbow", "Spider",
+  "Cricket bat", "Bridge", "Lighthouse", "Taj Mahal"];
+export const CASES = ORDER.map((a) => PUZZLES.find((p) => p.a === a));
+if (CASES.length !== PUZZLES.length || CASES.some((c) => !c)) throw new Error("ORDER must list every puzzle exactly once");

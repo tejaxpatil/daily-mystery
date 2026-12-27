@@ -1,7 +1,7 @@
 {
-  "name": "Daily Mystery",
+  "name": "The Mystery Game",
   "short_name": "Mystery",
-  "description": "One hidden thing a day. Ask the detective yes/no questions and name it. In 7 languages.",
+  "description": "30 cases, one hidden everyday thing each. Ask the detective yes/no questions and name it. In 7 languages.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#EDF1EE",

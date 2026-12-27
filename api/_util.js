@@ -1,20 +1,13 @@
-import { PUZZLES, I18N, LAUNCH } from "./_puzzles.js";
+import { CASES, I18N } from "./_puzzles.js";
 const IST = 19800000, DAY = 86400000; // puzzles roll over at midnight India time
 export const DAY_MS = DAY, IST_MS = IST;
 export const LANGS = ["en", "hi", "hn", "te", "kn", "ta", "mr"];
 export const cleanLang = (l) => (LANGS.includes(l) ? l : "en");
 export const dayNow = () => Math.floor((Date.now() + IST) / DAY);
-export const launchDay = () => Math.min(LAUNCH, dayNow());
-/** Today or any earlier case since launch (the "past cases" archive). Never the future, so tomorrow's answer can't leak. */
-export const validDay = (d) => Number.isInteger(d) && d >= launchDay() && d <= dayNow();
-
-// A language's daily pool = puzzles that have a translation for it (English uses all of them).
-const pool = (lang) => {
-  if (lang === "en") return PUZZLES;
-  const p = PUZZLES.filter((x) => I18N[lang]?.[x.a]);
-  return p.length ? p : PUZZLES;
-};
-export const puzzleFor = (d, lang = "en") => { const P = pool(lang); return P[((d % P.length) + P.length) % P.length]; };
+// Numbered cases, 1..TOTAL, the same for every language and every player.
+export const TOTAL = CASES.length;
+export const validCase = (n) => Number.isInteger(n) && n >= 1 && n <= TOTAL;
+export const caseFor = (n) => CASES[n - 1];
 export const local = (p, lang) => {
   const t = I18N[lang]?.[p.a];
   return t ? { name: t[0], hint: t[1], al: t.slice(2) } : { name: p.a, hint: p.hint, al: [] };

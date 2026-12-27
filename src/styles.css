@@ -108,3 +108,30 @@ details.past .chips{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.6rem}
 .tutdots{display:flex;gap:.4rem;margin:.6rem 0 .2rem}
 .tutdots i{flex:1;height:7px;border-radius:4px;background:var(--line)}.tutdots i.on{background:var(--blue)}
 p.replay{margin:1rem 0 0}
+
+/* ---- v5: themes, rules list, cases map ---- */
+:root{--dots:rgba(43,76,126,.11);--on:#fff}
+[data-theme="dark"]{color-scheme:dark;--paper:#10151C;--card:#1A222C;--ink:#E8EDF3;--blue:#8DB0F7;--muted:#9AA7B6;--line:#2C3745;
+ --g:#43BE82;--r:#F2675E;--y:#E6A93E;--x:#8A96A6;--dots:rgba(255,255,255,.05);--on:#0B1220}
+body{background-image:radial-gradient(var(--dots) 1.2px,transparent 1.2px)}
+button{color:var(--on)}
+button.alt,button.chip{color:var(--blue)}
+button.chip{background:var(--card)}
+button.icon,button.mic,button.cell{color:var(--ink)}
+.tabs button{color:var(--muted)}.tabs button.on{color:var(--paper)}
+.namebox button{color:#2B4C7E}
+.stamp{background:color-mix(in srgb,currentColor 12%,var(--card))}
+[data-theme="dark"] .brand{background:linear-gradient(90deg,#8DB0F7,#C084FC 60%,#F472B6);-webkit-background-clip:text;background-clip:text}
+.tools button.icon{padding:.3rem .5rem}
+.landing .hero .rules-t{margin:1rem 0 .2rem;font:800 1rem var(--display);opacity:.92;letter-spacing:.02em}
+ol.rules{list-style:none;counter-reset:r;margin:.5rem 0 1.1rem;padding:0;display:grid;gap:.55rem}
+ol.rules li{counter-increment:r;display:flex;gap:.65rem;align-items:flex-start;font-weight:800;line-height:1.35}
+ol.rules li::before{content:counter(r);flex:none;width:1.55rem;height:1.55rem;border-radius:50%;background:#fff;color:#2B4C7E;display:grid;place-items:center;font:800 .85rem var(--display)}
+ol.rules.plain{margin:.8rem 0}ol.rules.plain li::before{background:var(--blue);color:var(--on)}
+details.howto{margin-top:1.6rem}details.howto button{margin-top:.2rem}
+.gridt{font:800 1.5rem var(--display);margin:.6rem 0}
+.cases{display:grid;grid-template-columns:repeat(5,1fr);gap:.6rem;margin:1rem 0}
+button.cell{padding:.85rem 0;background:var(--card);border:1.5px solid var(--line);box-shadow:none;border-radius:12px;font-size:.95rem}
+button.cell.done{background:var(--g);color:#fff;border-color:var(--g)}
+button.cell.cur{outline:3px solid var(--blue);outline-offset:1px}
+button.prog{color:var(--blue);font-weight:700;display:inline}

@@ -22,7 +22,7 @@ export async function makeCard(o) {
   x.fillStyle = bg; x.fillRect(0, 0, W, H);
   x.fillStyle = "#FBFCFB"; round(x, 70, 150, W - 140, H - 300, 48); x.fill();
 
-  x.fillStyle = "#fff"; x.font = `800 56px ${FONT}`; x.fillText("Daily Mystery", 70, 105);
+  x.fillStyle = "#fff"; x.font = `800 56px ${FONT}`; x.fillText(o.brand || "The Mystery Game", 70, 105);
   x.fillStyle = "#172033"; fit(x, `${o.caseWord} #${o.num}`, 800, 112, 600); x.fillText(`${o.caseWord} #${o.num}`, 120, 330);
   x.font = "150px sans-serif"; x.fillText(o.won ? "🏆" : "😵", W - 300, 340);
   x.fillStyle = o.won ? "#1E7B4F" : "#C23B32"; fit(x, o.title, 700, 56, W - 240); x.fillText(o.title, 120, 430);

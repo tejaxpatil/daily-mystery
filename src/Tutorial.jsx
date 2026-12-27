@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fmt } from "./i18n.js";
+import { fmt, BRAND } from "./i18n.js";
 import { sfx } from "./sound.js";
 import Confetti from "./Confetti.jsx";
 
@@ -12,7 +12,7 @@ const norm = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "");
 const letters = (s) => (typeof Intl.Segmenter === "function"
   ? [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(s)].map((x) => x.segment) : [...s]).filter((g) => g.trim());
 
-export default function Tutorial({ t, lang, picker, soundBtn, onStart, onDone }) {
+export default function Tutorial({ t, lang, picker, soundBtn, onStart, onDone, playN = 1 }) {
   const [step, setStep] = useState(0), [log, setLog] = useState([]), [text, setText] = useState(""), [err, setErr] = useState("");
   const name = NAMES[lang][0];
   useEffect(() => { onStart?.(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -31,7 +31,7 @@ export default function Tutorial({ t, lang, picker, soundBtn, onStart, onDone })
     if ([...NAMES[lang], "chair", "kursi", "kurchi"].some((n) => norm(n) === g)) { sfx.win(); setStep(4); setErr(""); }
     else { sfx.stamp("NO"); setErr(t.tutTry); }
   };
-  const top = <div className="top"><span className="brand">Daily Mystery</span><span className="tools">{soundBtn}{picker}</span></div>;
+  const top = <div className="top"><span className="brand">{BRAND}</span>{soundBtn}{picker}</div>;
 
   if (step === 0) return (
     <div className="wrap landing">{top}
@@ -74,7 +74,7 @@ export default function Tutorial({ t, lang, picker, soundBtn, onStart, onDone })
         <section className="over" aria-live="polite">
           <h2>🎉 {name}</h2>
           <p>{t.tutWin}</p>
-          <div className="row"><button type="button" onClick={onDone}>{t.tutGo} →</button></div>
+          <div className="row"><button type="button" onClick={onDone}>{fmt(t.play, { n: playN })} →</button></div>
         </section>
       )}
 

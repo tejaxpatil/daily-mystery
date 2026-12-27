@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { T, LANGS, fmt } from "./i18n.js";
+import { T, LANGS, BRAND, fmt } from "./i18n.js";
 import { sfx, isMuted, setMuted } from "./sound.js";
 import { shareImage } from "./shareCard.js";
 import Tutorial from "./Tutorial.jsx";
@@ -11,7 +11,8 @@ const STYLE = {
   HINT: { cls: "h", sq: "💡", emo: "💡", mood: "🧐" },
 };
 const VOICE = { en: "en-IN", hi: "hi-IN", hn: "hi-IN", te: "te-IN", kn: "kn-IN", ta: "ta-IN", mr: "mr-IN" };
-const EMPTY = { qs: [], wrong: [], status: "playing", answer: null };
+const EMPTY = { qs: [], wrong: [], status: "playing", answer: null, try: 0 };
+const TOTAL = 30;
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
 const pid = () => {
@@ -27,96 +28,102 @@ async function api(path, body) {
   if (!r.ok) throw Object.assign(new Error(j.error || "Something went wrong. Try again."), { code: j.code });
   return j;
 }
-const clock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)), p = (n) => String(n).padStart(2, "0");
-  return `${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`; };
+const firstUnsolved = (s) => { for (let i = 1; i <= TOTAL; i++) if (!s.includes(i)) return i; return 1; };
 
 export default function App() {
   const [lang, setLang] = useState(() => (T[load("dm:lang", "en")] ? load("dm:lang", "en") : "en"));
+  const [theme, setTheme] = useState(() => load("dm:theme", "") || (window.matchMedia?.("(prefers-color-scheme: dark)")?.matches ? "dark" : "light"));
+  const [solved, setSolved] = useState(() => load("dm:solved", []));
+  const [cur, setCur] = useState(() => load("dm:cur", 0) || firstUnsolved(load("dm:solved", [])));
   const [pz, setPz] = useState(null), [g, setG] = useState(EMPTY), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
-  const [stats, setStats] = useState(() => load("dm:stats", { played: 0, won: 0, streak: 0, best: 0, last: 0 }));
-  const [text, setText] = useState(""), [mode, setMode] = useState("ask"), [now, setNow] = useState(Date.now()), [copied, setCopied] = useState(false);
+  const [text, setText] = useState(""), [mode, setMode] = useState("ask"), [copied, setCopied] = useState(false);
   const t = T[lang];
   const [mood, setMood] = useState("🕵️"), [party, setParty] = useState(false), timer = useRef(null);
   const react = (m, hold) => { setMood(m); clearTimeout(timer.current); if (!hold) timer.current = setTimeout(() => setMood("🕵️"), 2600); };
   const [name, setName] = useState(() => load("dm:name", "")), [nameIn, setNameIn] = useState(() => load("dm:name", ""));
   const [screen, setScreen] = useState(() => (!load("dm:seen", false) ? "landing" : load("dm:tut", false) ? "game" : "tutorial"));
   const [tutDone, setTutDone] = useState(() => load("dm:tut", false));
-  const [viewDay, setViewDay] = useState(null), [muted, setMute] = useState(isMuted()), [listening, setListening] = useState(false), [installEv, setInstallEv] = useState(null);
-  const gkey = (day) => `dm:game:${lang}:${day}`;
+  const [muted, setMute] = useState(isMuted()), [listening, setListening] = useState(false), [installEv, setInstallEv] = useState(null);
 
+  useEffect(() => { document.documentElement.dataset.theme = theme; save("dm:theme", theme); }, [theme]);
   useEffect(() => {
     setPz(null); setErr(""); setText(""); setMode("ask"); save("dm:lang", lang);
     document.documentElement.lang = lang === "hn" ? "hi-Latn" : lang;
-    api(`/api/today?lang=${lang}${viewDay ? "&day=" + viewDay : ""}`)
-      .then((p) => { setPz(p); setG(load(`dm:game:${lang}:${p.day}`, EMPTY)); }).catch((e) => setErr(e.message));
-  }, [lang, viewDay]);
-  useEffect(() => { const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i); }, []);
+    api(`/api/case?n=${cur}&lang=${lang}`).then((p) => { setPz(p); setG(load(`dm:case:${p.n}`, EMPTY)); }).catch((e) => setErr(e.message));
+  }, [lang, cur]);
   useEffect(() => {
     const h = (e) => { e.preventDefault(); setInstallEv(e); };
     window.addEventListener("beforeinstallprompt", h);
     return () => window.removeEventListener("beforeinstallprompt", h);
   }, []);
 
+  const total = pz?.total || TOTAL;
   const picker = (
     <select className="lang" value={lang} onChange={(e) => setLang(e.target.value)} aria-label={t.lang}>
       {LANGS.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
     </select>
   );
-  const soundBtn = (
-    <button type="button" className="icon" aria-label={t.snd} title={t.snd}
-      onClick={() => { const m = !muted; setMuted(m); setMute(m); }}>{muted ? "🔇" : "🔊"}</button>
+  const tools = (
+    <span className="tools">
+      <button type="button" className="icon" aria-label="Theme" title="Theme" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? "☀️" : "🌙"}</button>
+      <button type="button" className="icon" aria-label={t.snd} title={t.snd} onClick={() => { const m = !muted; setMuted(m); setMute(m); }}>{muted ? "🔇" : "🔊"}</button>
+      {picker}
+    </span>
   );
-  const install = () => { installEv.prompt(); setInstallEv(null); };
+  const soundBtn = tools; // Tutorial renders {soundBtn}{picker}: pass tools once, hide the separate picker there
+  const goCase = (n) => { save("dm:cur", n); setCur(n); setScreen("game"); setErr(""); setText(""); setMode("ask"); };
+  const nextUnsolved = (from) => { for (let i = 1; i < total; i++) { const m = ((from - 1 + i) % total) + 1; if (!solved.includes(m)) return m; } return null; };
+  const restart = () => {
+    Object.keys(localStorage).filter((k) => k.startsWith("dm:case:")).forEach((k) => { try { localStorage.removeItem(k); } catch { /* ignore */ } });
+    setSolved([]); save("dm:solved", []); goCase(1);
+  };
+  const play = (e) => { e?.preventDefault?.(); const n = nameIn.trim().slice(0, 20); setName(n); save("dm:name", n); save("dm:seen", true); setScreen(tutDone ? "game" : "tutorial"); };
 
   if (screen === "tutorial") return (
-    <Tutorial t={t} lang={lang} picker={picker} soundBtn={soundBtn}
+    <Tutorial t={t} lang={lang} picker={null} soundBtn={tools} playN={cur}
       onStart={() => { if (!tutDone) api("/api/event", { name: "tutorial_start", lang }).catch(() => {}); }}
       onDone={() => { if (!tutDone) api("/api/event", { name: "tutorial_done", lang }).catch(() => {}); save("dm:tut", true); setTutDone(true); setScreen("game"); }} />
   );
-  if (screen === "landing") {
-    const go = (e) => { e.preventDefault(); const n = nameIn.trim().slice(0, 20); setName(n); save("dm:name", n); save("dm:seen", true); setScreen(tutDone ? "game" : "tutorial"); };
-    const sNow = pz ? (stats.last >= pz.day - 1 ? stats.streak : 0) : stats.streak;
-    return (
-      <div className="wrap landing">
-        <div className="top"><span className="brand">Daily Mystery</span><span className="tools">{soundBtn}{picker}</span></div>
-        <section className="hero">
-          <div className="hero-mascot" aria-hidden="true">🕵️</div>
-          <h1>{name ? fmt(t.back, { name }) : t.tag}</h1>
-          <p className="sub">{t.sub}</p>
-          <form onSubmit={go} className="namebox">
-            <label htmlFor="nm">{t.nameQ}</label>
-            <input id="nm" value={nameIn} onChange={(e) => setNameIn(e.target.value)} maxLength={20} placeholder={t.namePh} autoComplete="given-name" />
-            <button>{t.start} →</button>
-          </form>
-        </section>
-        <ol className="steps">{[["🔎", t.s1], ["🟩", t.s2], ["🏆", t.s3]].map(([e, s]) => <li key={s}><span>{e}</span>{s}</li>)}</ol>
-        <div className="statrow">
-          <div><b>🔥 {sNow}</b><small>{t.streak}</small></div><div><b>{stats.best}</b><small>{t.best}</small></div><div><b>{stats.won}</b><small>{t.winsLbl}</small></div>
-        </div>
-        {installEv && <p style={{ textAlign: "center" }}><button type="button" className="alt" onClick={install}>📲 {t.install}</button></p>}
-        {pz && <p className="streak" style={{ textAlign: "center" }}>{t.case} #{pz.num} · {t.next} {clock(pz.resetAt - now)}</p>}
-      </div>
-    );
-  }
+  if (screen === "landing") return (
+    <div className="wrap landing">
+      <div className="top"><span className="brand">{BRAND}</span>{tools}</div>
+      <section className="hero">
+        <div className="hero-mascot" aria-hidden="true">🕵️</div>
+        <h1>{name ? fmt(t.back, { name }) : t.tag}</h1>
+        <h2 className="rules-t">{t.rulesT}</h2>
+        <ol className="rules">{t.rules.map((r) => <li key={r}><b>{r}</b></li>)}</ol>
+        <form onSubmit={play} className="namebox">
+          <label htmlFor="nm">{t.nameQ}</label>
+          <input id="nm" value={nameIn} onChange={(e) => setNameIn(e.target.value)} maxLength={20} placeholder={t.namePh} autoComplete="given-name" />
+          <button>{fmt(t.play, { n: cur })} →</button>
+        </form>
+      </section>
+      <p className="streak" style={{ textAlign: "center" }}>{fmt(t.solvedOf, { n: solved.length, m: total })}</p>
+      {installEv && <p style={{ textAlign: "center" }}><button type="button" className="alt" onClick={() => { installEv.prompt(); setInstallEv(null); }}>📲 {t.install}</button></p>}
+    </div>
+  );
+  if (screen === "cases") return (
+    <div className="wrap">
+      <div className="top"><button className="brand linkish" onClick={() => setScreen("landing")}>{BRAND}</button>{tools}</div>
+      <h2 className="gridt">{fmt(t.solvedOf, { n: solved.length, m: total })}</h2>
+      <div className="cases">{Array.from({ length: total }, (_, i) => i + 1).map((n) => (
+        <button key={n} type="button" className={"cell" + (solved.includes(n) ? " done" : "") + (n === cur ? " cur" : "")} onClick={() => goCase(n)}>
+          {n}{solved.includes(n) ? " ✓" : ""}</button>))}</div>
+      <p><button type="button" className="alt" onClick={() => setScreen("game")}>← {t.case} #{cur}</button></p>
+    </div>
+  );
   if (!pz) return (
-    <div className="wrap"><div className="top"><span className="brand">Daily Mystery</span><span className="tools">{soundBtn}{picker}</span></div>
+    <div className="wrap"><div className="top"><span className="brand">{BRAND}</span>{tools}</div>
       <p className="msg" style={{ color: "var(--muted)" }}>{err || t.loading}</p></div>
   );
 
-  const isArchive = pz.day !== pz.latest;
-  const past = Array.from({ length: 7 }, (_, i) => pz.latest - 1 - i).filter((d) => d >= pz.launch);
-  const over = g.status !== "playing", used = g.qs.length, guessesLeft = pz.maxGuesses - g.wrong.length;
-  const hasHint = g.qs.some((x) => x.a === "HINT"), full = used >= pz.maxQuestions;
-  const update = (n) => { setG(n); save(gkey(pz.day), n); };
-  const finish = (n, won) => {
-    update(n);
-    if (isArchive) return; // practice cases never touch your streak
-    const s = { ...stats, played: stats.played + 1 };
-    if (won) { s.won++; s.streak = stats.last === pz.day - 1 ? stats.streak + 1 : 1; s.best = Math.max(stats.best, s.streak); s.last = pz.day; }
-    else s.streak = 0;
-    setStats(s); save("dm:stats", s);
-  };
+  const over = g.status !== "playing", won = g.status === "won", used = g.qs.length, guessesLeft = pz.maxGuesses - g.wrong.length;
+  const hasHint = g.qs.some((x) => x.a === "HINT"), full = used >= pz.maxQuestions, nextN = nextUnsolved(pz.n), allDone = solved.length >= total;
+  const update = (n) => { setG(n); save(`dm:case:${pz.n}`, n); };
+  const finish = (n, w) => { update(n); if (w && !solved.includes(pz.n)) { const s = [...solved, pz.n]; setSolved(s); save("dm:solved", s); } };
   const fail = (e) => { setErr(CODE_KEY[e.code] ? t[CODE_KEY[e.code]] : e.message); react("🕵️"); };
+  const att = g.try || 0;
+  const retry = () => { update({ ...EMPTY, try: att + 1 }); setMode("ask"); setErr(""); setText(""); react("🕵️"); };
 
   async function submit(e) { e.preventDefault(); run(text.trim()); }
   async function run(x) {
@@ -124,12 +131,12 @@ export default function App() {
     setBusy(true); setErr(""); react("🤔", true);
     try {
       if (mode === "ask") {
-        const { answer } = await api("/api/ask", { day: pz.day, lang, question: x });
+        const { answer } = await api("/api/ask", { n: pz.n, lang, attempt: att, question: x });
         if (answer === "UNCLEAR") { setErr(t.unclear); react("😕"); }
         else { update({ ...g, qs: [...g.qs, { q: x, a: answer }] }); setText(""); react(STYLE[answer].mood); sfx.stamp(answer); try { navigator.vibrate?.(15); } catch { /* ignore */ } }
       } else {
         const wrongNext = g.wrong.length + 1;
-        const out = await api("/api/guess", { day: pz.day, lang, guess: x, reveal: wrongNext >= pz.maxGuesses });
+        const out = await api("/api/guess", { n: pz.n, lang, guess: x, reveal: wrongNext >= pz.maxGuesses });
         if (out.correct) { finish({ ...g, status: "won", answer: out.answer }, true); react("🎉", true); sfx.win(); setParty(true); setTimeout(() => setParty(false), 4500); }
         else if (wrongNext >= pz.maxGuesses) { finish({ ...g, wrong: [...g.wrong, x], status: "lost", answer: out.answer }, false); react("😵", true); sfx.lose(); }
         else { update({ ...g, wrong: [...g.wrong, x] }); setErr(fmt(t.wrong, { t: x, n: pz.maxGuesses - wrongNext })); react("🙈"); sfx.stamp("NO"); }
@@ -142,8 +149,8 @@ export default function App() {
     if (busy) return;
     setBusy(true); setErr(""); react("🤔", true);
     try {
-      const { n, c } = await api("/api/hint", { day: pz.day, lang });
-      update({ ...g, qs: [...g.qs, { q: fmt(t.hintTxt, { n, c }), a: "HINT" }] }); react("🧐"); sfx.stamp("HINT");
+      const { n, c } = await api("/api/hint", { n: pz.n, lang, attempt: att });
+      update({ ...g, qs: [...g.qs, { q: "", a: "HINT", hn: n, c }] }); react("🧐"); sfx.stamp("HINT");
     } catch (e2) { fail(e2); }
     setBusy(false);
   }
@@ -158,44 +165,49 @@ export default function App() {
     try { r.start(); } catch { setListening(false); }
   }
 
-  const grid = g.qs.map((x) => STYLE[x.a].sq).join("") + (g.status === "won" ? "🔎" : "");
-  const title = g.status === "won" ? fmt(t.shareSolved, { n: used, m: pz.maxQuestions }) : t.shareFail;
-  const shareText = `${name ? name + " · " : ""}Daily Mystery #${pz.num}\n${title}\n${grid}\n${location.origin}`;
+  const grid = g.qs.map((x) => STYLE[x.a].sq).join("") + (won ? "🔎" : "");
+  const title = won ? fmt(t.shareSolved, { n: used, m: pz.maxQuestions }) : t.shareFail;
+  const shareText = `${name ? name + " · " : ""}${BRAND} #${pz.n}\n${title}\n${grid}\n${location.origin}`;
   async function share() {
     if (navigator.share) { navigator.share({ text: shareText }).catch(() => {}); return; }
     try { await navigator.clipboard.writeText(shareText); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* ignore */ }
   }
   async function shareImg() {
-    try { await shareImage({ num: pz.num, won: g.status === "won", max: pz.maxQuestions, answers: g.qs.map((x) => x.a), title, name, caseWord: t.case, url: location.origin, text: shareText }); }
+    try { await shareImage({ num: pz.n, won, max: pz.maxQuestions, answers: g.qs.map((x) => x.a), title, name, caseWord: t.case, brand: BRAND, url: location.origin, text: shareText }); }
     catch (e) { if (e?.name !== "AbortError") setErr(e.message); }
   }
-  const streak = stats.last >= pz.latest - 1 ? stats.streak : 0, left = pz.resetAt - now;
   const canVoice = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  const label = (x) => (x.a === "HINT" ? fmt(t.hintTxt, { n: x.hn, c: x.c }) : x.q);
 
   return (
     <div className="wrap">
-      <div className="top"><button className="brand linkish" onClick={() => setScreen("landing")}>Daily Mystery</button><span className="tools">{soundBtn}{picker}</span></div>
+      <div className="top"><button className="brand linkish" onClick={() => setScreen("landing")}>{BRAND}</button>{tools}</div>
       {party && <Confetti />}
-      <p className="streak">{name ? fmt(t.hi, { name }) + " · " : ""}{streak > 0 ? "🔥 " : ""}{t.streak} {streak} · {t.best} {stats.best}</p>
-      {isArchive && <div className="archive"><span>{t.archiveNote}</span>
-        <button type="button" className="alt small" onClick={() => setViewDay(null)}>{t.toToday}</button></div>}
+      <p className="streak">{name ? fmt(t.hi, { name }) + " · " : ""}
+        <button type="button" className="linkish prog" onClick={() => setScreen("cases")}>▦ {fmt(t.solvedOf, { n: solved.length, m: total })}</button></p>
 
       <header className="case">
-        <div className="mascot" key={over ? g.status : mood} aria-hidden="true">{over ? (g.status === "won" ? "🏆" : "😵") : mood}</div>
-        <h1>{t.case} #{pz.num}</h1>
+        <div className="mascot" key={over ? g.status : mood} aria-hidden="true">{over ? (won ? "🏆" : "😵") : mood}</div>
+        <h1>{t.case} #{pz.n}</h1>
         <p>{pz.hint}</p>
         <small>{fmt(t.info, { cat: t.cats[pz.category] || pz.category, q: pz.maxQuestions, g: pz.maxGuesses })}</small>
       </header>
 
       {over ? (
         <section className="over" aria-live="polite">
-          <h2>{g.status === "won" ? fmt(t.solved, { n: used }) : t.closed}</h2>
+          <h2>{won ? fmt(t.solved, { n: used }) : t.closed}</h2>
           <p style={{ margin: ".3rem 0" }}>{t.wasA}: <b>{g.answer}</b></p>
           <div className="grid" aria-hidden="true">{grid}</div>
-          <div className="row two"><button onClick={share}>{copied ? t.copied : t.share}</button>
-            <button className="alt" onClick={shareImg}>🖼️ {t.shareImg}</button></div>
-          {!isArchive && <p className="streak">{t.next} {clock(left)}</p>}
-          {!isArchive && left <= 0 && <p><button className="alt" onClick={() => location.reload()}>{t.newCase}</button></p>}
+          {allDone && won && <p><b>{fmt(t.allDone, { m: total })}</b></p>}
+          <div className="row two">
+            {nextN ? <button onClick={() => goCase(nextN)}>{fmt(t.play, { n: nextN })} →</button>
+              : allDone && <button onClick={restart}>{fmt(t.play, { n: 1 })} ↺</button>}
+            <button className="alt" onClick={retry}>{t.retry}</button>
+          </div>
+          <div className="row two" style={{ marginTop: ".7rem" }}>
+            <button className="alt" onClick={share}>{copied ? t.copied : t.share}</button>
+            <button className="alt" onClick={shareImg}>🖼️ {t.shareImg}</button>
+          </div>
         </section>
       ) : (
         <>
@@ -228,17 +240,15 @@ export default function App() {
       {g.qs.length > 0 && (
         <ol className="log">
           {g.qs.map((x, i) => ({ ...x, n: i + 1 })).reverse().map((x) => (
-            <li key={x.n}><span className="q"><span className="n">{x.n}</span>{x.q}</span>
+            <li key={x.n}><span className="q"><span className="n">{x.n}</span>{label(x)}</span>
               <span className={"stamp " + STYLE[x.a].cls}>{STYLE[x.a].emo} {t.st[x.a]}</span></li>
           ))}
         </ol>
       )}
 
-      {past.length > 0 && (
-        <details className="past"><summary>{t.pastT}</summary>
-          <div className="chips">{past.map((d) => <button type="button" className="chip" key={d} onClick={() => setViewDay(d)}>#{d - pz.launch + 1}</button>)}</div></details>
-      )}
-      <p className="replay"><button type="button" className="alt small" onClick={() => setScreen("tutorial")}>▶ {t.howT}</button></p>
+      <details className="howto"><summary>{t.rulesT}</summary>
+        <ol className="rules plain">{t.rules.map((r) => <li key={r}><b>{r}</b></li>)}</ol>
+        <button type="button" className="alt small" onClick={() => setScreen("tutorial")}>▶ {t.tutTitle}</button></details>
     </div>
   );
 }

@@ -6,11 +6,12 @@ import { createHash } from "node:crypto";
 // A cap of 0 is honoured on purpose: GLOBAL_DAILY_CAP=0 works as an emergency off-switch for the AI.
 const num = (k, d) => { const v = process.env[k]; return v !== undefined && v !== "" && Number.isFinite(Number(v)) ? Number(v) : d; };
 export const caps = () => ({
-  player: num("PLAYER_DAILY_CAP", 20),   // questions per browser per day (the game rule)
-  ip: num("IP_DAILY_CAP", 120),          // questions per network per day (room for shared Wi-Fi / hostels)
-  guessIp: num("IP_GUESS_CAP", 60),      // guesses per network per day (stops answer brute-forcing)
-  global: num("GLOBAL_DAILY_CAP", 900),  // real Groq calls per day, everyone combined
-  rpm: num("RPM_CAP", 25),               // real Groq calls per minute, everyone combined
+  caseQ: num("CASE_QUESTION_CAP", 20),     // questions per attempt at one case (the game rule)
+  playerDay: num("PLAYER_DAILY_CAP", 400), // questions per browser per day across all cases
+  ip: num("IP_DAILY_CAP", 800),            // questions per network per day (room for shared Wi-Fi / hostels)
+  guessIp: num("IP_GUESS_CAP", 400),       // guesses per network per day (stops answer brute-forcing)
+  global: num("GLOBAL_DAILY_CAP", 900),    // real Groq calls per day, everyone combined (protects the free quota)
+  rpm: num("RPM_CAP", 25),                 // real Groq calls per minute, everyone combined
 });
 
 const conf = () => ({
